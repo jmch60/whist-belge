@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -7.23 179.4 259.46" width="179.4" height="259.46">
+  <rect x="-4.4" y="-6.63" width="178.2" height="258.26" rx="11.5" fill="#fff" stroke="#a8a8a8" stroke-width="1.2"/>
+  <defs>
+    <pattern id="lat" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="12" fill="#14593a"/>
+      <path d="M0 6h12M6 0v12" stroke="#2e8358" stroke-width="1.4"/>
+      <circle cx="6" cy="6" r="1.6" fill="#e3c27a"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="50%" r="60%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".25"/>
+    </radialGradient>
+  </defs>
+  <rect x="1.2" y="1.2" width="167" height="242.6" rx="9" fill="#fff"/>
+  <rect x="9" y="9" width="151.4" height="227" rx="5" fill="url(#lat)"/>
+  <rect x="9" y="9" width="151.4" height="227" rx="5" fill="url(#glow)"/>
+  <rect x="13" y="13" width="143.4" height="219" rx="3.5" fill="none" stroke="#e3c27a" stroke-width="1.6"/>
+  <rect x="17" y="17" width="135.4" height="211" rx="2.5" fill="none" stroke="#e3c27a" stroke-width=".6"/>
+  <g transform="translate(84.7 122.5)">
+    <ellipse rx="40" ry="52" fill="#0b3d27" stroke="#e3c27a" stroke-width="2"/>
+    <ellipse rx="34" ry="46" fill="none" stroke="#e3c27a" stroke-width=".7"/>
+    <g fill="#e3c27a" font-family="Georgia, serif" font-size="26" text-anchor="middle">
+      <text x="0" y="-16">♥</text>
+      <text x="-15" y="9">♣</text>
+      <text x="15" y="9">♦</text>
+      <text x="0" y="34">♠</text>
+    </g>
+  </g>
+</svg>

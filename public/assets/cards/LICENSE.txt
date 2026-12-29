@@ -1,0 +1,14 @@
+Faces des cartes : SVG-cards 2.0.1
+Copyright (C) 2005 David Bellot
+https://svg-cards.sourceforge.net/
+
+Ces fichiers sont distribués sous licence GNU Lesser General Public License,
+version 2.1 ou (à votre choix) toute version ultérieure.
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+Le texte complet est joint : LGPL-2.1.txt.
+
+Modifications (octobre 2026, Jean-Marc Charette, LZCreation) : le fichier unique d'origine a été découpé en 52 fichiers (un par carte),
+seuls les indices français (R, D, V) ont été conservés, le contour noir a été retiré,
+une marge blanche avec un liseré gris a été ajoutée autour de chaque carte, et la couronne
+de laurier de l'as de trèfle a été retirée.
+Le dos des cartes (back.svg) est une création originale.

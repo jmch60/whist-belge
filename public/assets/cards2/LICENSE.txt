@@ -1,0 +1,11 @@
+Jeu de cartes « portrait anglais » (indices K, Q, J)
+
+Ces fichiers sont placés dans le domaine public par leur auteur, sous la dédicace
+Creative Commons CC0 1.0 Universal :
+https://creativecommons.org/publicdomain/zero/1.0/
+Texte juridique complet : https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Modifications apportées pour ce jeu (tools/convert-deck.py) : fichiers renommés S2…H14,
+marge blanche avec liseré gris ajoutée, proportions alignées sur le premier jeu,
+coordonnées des tracés arrondies au centième. Le dos des cartes (back.svg) est une
+création originale, commune aux deux jeux.

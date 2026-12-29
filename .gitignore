@@ -1,0 +1,38 @@
+# Données de jeu (tables en cours)
+public/data/rooms/*
+public/data/archive/
+public/data/comptes/
+!public/data/rooms/index.html
+
+# Documents de travail sous droits (règlement et barème) et fichiers sources volumineux
+*.pdf
+Svg-cards-2.0.svg
+
+# Divers
+.env
+.env.local
+NOTES.md
+.claude/
+dist/
+
+# Jeu de cartes source (converti dans public/assets/cards2 par tools/convert-deck.py)
+/assets/
+
+# Environnement Python local (apprentissage)
+.venv/
+nn-data/
+public/lib/nn-carte.bin.tmp
+tools/tune/*.log
+tools/tune/best*.json
+
+# Déploiement : chemin distant et emplacement des identifiants (local uniquement)
+deploy.local.json
+deploy.local.state.json
+# Identifiants de la boîte d'envoi des e-mails (local uniquement)
+smtp.local.php
+admin.local.php
+*.local.*
+
+# Fichiers générés
+__pycache__/
+*.sqlite*

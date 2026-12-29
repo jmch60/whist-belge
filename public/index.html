@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4d30">
+<title>Whist belge (à la couleur)</title>
+<meta name="description" content="Jouez au whist belge (whist à la couleur) entre amis ou contre l'ordinateur.">
+<meta name="author" content="Jean-Marc Charette (LZCreation)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4d30'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23e3c27a'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/style.css?v=65">
+</head>
+<body>
+
+<!-- ===================================================== ACCUEIL -->
+<section id="home" class="screen">
+  <div class="home-card">
+    <div class="logo">
+      <div class="fan-deco">
+        <img src="assets/cards/H14.svg?v=6" alt="" style="transform:rotate(-16deg)">
+        <img src="assets/cards/C13.svg?v=6" alt="" style="transform:rotate(-5deg) translateY(-6px)">
+        <img src="assets/cards/D12.svg?v=6" alt="" style="transform:rotate(6deg) translateY(-6px)">
+        <img src="assets/cards/S11.svg?v=6" alt="" style="transform:rotate(17deg)">
+      </div>
+      <h1>Whist belge</h1>
+      <p>ou whist à la couleur</p>
+    </div>
+
+    <section class="home-who" aria-label="Qui joue ?">
+      <div id="cptBar"></div>
+      <div id="nameBox" class="who-guest">
+        <label for="name">ou jouez en invité, sous le prénom</label>
+        <input type="text" id="name" maxlength="16" placeholder="Ex. Marie (par défaut : Sud)" autocomplete="nickname">
+      </div>
+    </section>
+
+    <section class="home-play" aria-label="Jouer">
+      <button class="big-btn" id="btnSolo"><b>Jouer contre l'ordinateur</b></button>
+      <button class="big-btn" id="btnFriends"><b>Créer une table entre amis</b></button>
+      <div class="join-row">
+        <label for="joinCode">Rejoindre une table</label>
+        <input type="text" id="joinCode" maxlength="5" placeholder="CODE" aria-label="Code de la table">
+        <button class="btn" id="btnJoin">Rejoindre</button>
+      </div>
+      <div class="err" id="homeErr"></div>
+    </section>
+
+    <button class="big-btn" data-open="options"><b>Options</b></button>
+
+    <div class="links">
+      <button class="link" data-open="rules">Règles du jeu</button>
+      <button class="link" id="lnkRank">Classement des joueurs</button>
+      <button class="link" data-open="apropos">À propos</button>
+    </div>
+    <p class="signature">© 2026 LZCreation · Jean-Marc Charette</p>
+  </div>
+</section>
+
+<!-- ===================================================== SALON -->
+<section id="lobby" class="screen hidden">
+  <div class="home-card">
+    <div class="logo"><h1>Table entre amis</h1><p>Communiquez ce code à vos amis</p></div>
+    <div class="code-box">
+      <div class="code" id="lobbyCode">-----</div>
+      <button class="btn" id="btnCopy" style="margin-top:8px">Copier le lien d'invitation</button>
+    </div>
+    <div class="seat-list" id="seatList"></div>
+    <div id="hostSettings" class="row" style="margin-top:14px">
+      <label><span class="field" style="margin-top:0">Vitesse de jeu des IA</span>
+        <select id="lSpeed"><option value="lent">Lente</option><option value="normal">Normale</option><option value="rapide">Rapide</option></select></label>
+      <label><span class="field" style="margin-top:0">Annonces des IA</span>
+        <select id="lStyle"><option value="audacieuse">Audacieuses</option><option value="prudente">Prudentes</option><option value="mixte">Panachées</option></select></label>
+    </div>
+    <button class="big-btn" id="btnStart"><b>Lancer la partie</b></button>
+    <p id="lobbyWait" class="hidden" style="text-align:center;opacity:.8">En attente du lancement par l'hôte<span class="dots"></span></p>
+    <div class="links"><button class="link" id="btnLeaveLobby">Quitter la table</button></div>
+  </div>
+</section>
+
+<!-- ======================================================= JEU -->
+<section id="game" class="screen hidden">
+  <!-- à gauche : barre du jeu et journal ; au centre : la table carrée ; à droite : la discussion -->
+  <aside id="sideL">
+    <header class="topbar">
+      <button class="icon-btn" id="btnMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span class="title">Whist</span>
+      <div class="scorebar" id="scorebar" title="Voir la feuille de marque"></div>
+      <span class="ai-tag" id="aiTag"></span>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="btnLast" title="Dernier pli"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span class="lbl">Dernier pli</span></button>
+      <button class="icon-btn" id="btnLog" title="Journal : annonces et plis joués"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+      <button class="icon-btn" id="btnFull" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="icon-btn" id="btnVoice" title="Parler aux autres joueurs (micro)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <span id="micLevel" class="hidden" title="Niveau du son transmis par votre micro"><i></i></span>
+      <button class="icon-btn" id="btnSound" title="Son"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
+      <button class="icon-btn opt-m" data-open="rules" title="Règles"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+    </header>
+    <div id="journal" aria-label="Journal de la donne">
+      <div class="j-body">
+        <div class="j-head"><b>Journal</b><button class="j-close hidden" id="btnJournalClose" title="Fermer le journal">×</button></div>
+        <h4>Annonces</h4><div id="jAuction"></div>
+        <div class="j-h4"><h4>Dernier pli</h4><span class="seg"><button data-tmode="cards">Cartes</button><button data-tmode="text">Texte</button></span></div><div id="jTricks"></div>
+      </div>
+    </div>
+  </aside>
+  <div id="board">
+    <div id="table">
+      <div id="banner" class="hidden"></div>
+      <div class="seat pos2" data-pos="2"></div>
+      <div class="seat pos1" data-pos="1"></div>
+      <div class="seat pos3" data-pos="3"></div>
+      <div class="seat pos0" data-pos="0"></div>
+      <div id="trick">
+        <div class="slot pos0"></div><div class="slot pos1"></div><div class="slot pos2"></div><div class="slot pos3"></div>
+      </div>
+      <div id="centerMsg"></div>
+    </div>
+    <div id="handZone">
+      <div id="hand"></div>
+    </div>
+    <div id="panel" class="hidden"></div>
+  </div>
+  <aside id="sideR" aria-label="Discussion">
+    <div class="j-chat" id="jChat">
+      <h4>Discussion</h4>
+      <div id="chatList" aria-live="polite"></div>
+      <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="200" placeholder="Écrire à la table…" aria-label="Message à la table"><button type="submit" title="Envoyer">➤</button></form>
+    </div>
+  </aside>
+</section>
+
+<div id="fx"></div>
+<div id="rotateMsg" class="hidden"><div>Tournez votre téléphone :<br>le jeu se joue tenu droit.</div></div>
+<div id="toasts"></div>
+
+<!-- ==================================================== MODALES -->
+<div class="modal hidden" id="m-options"><div class="box">
+  <button class="close" data-close>×</button>
+  <h2>Options</h2>
+  <div class="row opt-rows">
+    <label id="optGame"><span class="field" style="margin-top:0">Vitesse de jeu des IA</span>
+      <select id="optSpeed"><option value="lent">Lente</option><option value="normal">Normale</option><option value="rapide">Rapide</option></select></label>
+    <label><span class="field" style="margin-top:0">Annonces des IA</span>
+      <select id="optStyle"><option value="audacieuse">Audacieuses</option><option value="prudente">Prudentes</option><option value="mixte">Panachées</option></select></label>
+    <label><span class="field" style="margin-top:0">Mélange des cartes (essai)</span>
+      <select id="optMelange"><option value="">Aléatoire</option><option value="humain">Humain (plis ramassés, 4 mélanges à la française, coupe)</option></select></label>
+    <label><span class="field" style="margin-top:0">Piccolissimo (exactement 2 plis, sans atout)</span>
+      <select id="optPcsm"><option value="0">Non</option><option value="1">Oui</option></select></label>
+    <label><span class="field" style="margin-top:0">Trou royal (4 as, 10 plis à deux)</span>
+      <select id="optRoyal"><option value="0">Non</option><option value="1">Oui</option></select></label>
+    <label><span class="field" style="margin-top:0">Jeu blanc (aucune figure, au plus un as)</span>
+      <select id="optBlanc"><option value="0">Non</option><option value="1">Oui</option></select></label>
+    <label><span class="field" style="margin-top:0">Quand tout le monde passe</span>
+      <select id="optPasse"><option value="none">Nouvelle donne</option><option value="friche">Friche</option><option value="bili">Bili</option><option value="alterne">Friche / bili en alternance</option></select></label>
+    <p class="opt-note hidden" id="optNote">Seul l'hôte de la table choisit la vitesse, les annonces des IA et les règles optionnelles.</p>
+    <label><span class="field" style="margin-top:0">Mode assisté</span>
+      <select class="assist-select"><option value="0">Non</option><option value="1">Oui (explications dans les annonces)</option></select></label>
+    <label><span class="field" style="margin-top:0">Jeu de cartes</span>
+      <select class="deck-select" data-tiles="deck"><option value="fr">Français (R, D, V)</option><option value="en">Anglais (K, Q, J)</option></select></label>
+    <label><span class="field" style="margin-top:0">Dos des cartes</span>
+      <select class="back-select" data-tiles="back"><option value="">Rouge</option><option value="bleu">Bleu</option><option value="vert">Vert</option><option value="noir">Noir</option><option value="violet">Violet</option></select></label>
+    <label><span class="field" style="margin-top:0">Table</span>
+      <select class="table-select" data-tiles="table"><option value="feutre-uni">Feutre uni</option><option value="acajou">Feutre et acajou</option><option value="tapis-noyer">Tapis et noyer</option><option value="marbre-noir">Marbre noir</option><option value="panneau-acajou">Acajou et filets</option><option value="acajou-dore">Acajou et incrustations</option><option value="octogonale">Table octogonale</option><option value="marqueterie1">Marqueterie 1</option><option value="marqueterie2">Marqueterie 2</option><option value="marqueterie3">Marqueterie 3</option></select></label>
+  </div>
+</div></div>
+
+
+<div class="modal hidden" id="m-menu"><div class="box narrow">
+  <button class="close" data-close>×</button>
+  <h2>Menu</h2>
+  <div id="menuInfo" style="opacity:.8;margin-bottom:8px"></div>
+  <button class="big-btn" data-open="scores"><b>Feuille de marque</b></button>
+  <button class="big-btn hidden" id="btnMenuStats"><b>Mes statistiques</b></button>
+  <button class="big-btn" data-open="rules"><b>Règles du jeu</b></button>
+  <button class="big-btn" data-open="options"><b>Options</b></button>
+  <button class="big-btn" id="btnInvite"><b>Copier le lien de la table</b><span class="code-tag" id="inviteCode"></span></button>
+  <button class="big-btn hidden" id="btnStyles"><b>Voir le style de chaque IA</b></button>
+  <button class="big-btn" id="btnQuit"><b>Quitter la table</b></button>
+</div></div>
+
+<div class="modal hidden" id="m-scores"><div class="box">
+  <button class="close" data-close>×</button>
+  <h2>Feuille de marque</h2>
+  <div id="scoresBody"></div>
+</div></div>
+
+<div class="modal hidden" id="m-last"><div class="box narrow">
+  <button class="close" data-close>×</button>
+  <h2>Dernier pli</h2>
+  <div id="lastBody"></div>
+</div></div>
+
+<div class="modal hidden" id="m-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmMsg"><div class="box narrow">
+  <p id="confirmMsg" style="font-size:16.5px;margin:4px 0 0"></p>
+  <div class="actions">
+    <button class="btn" id="confirmNo">Annuler</button>
+    <button class="btn gold" id="confirmYes">Confirmer</button>
+  </div>
+</div></div>
+
+<div class="modal hidden" id="m-info"><div class="box narrow">
+  <h2 id="infoTitle"></h2>
+  <div id="infoBody"></div>
+  <div class="actions"><button class="btn" data-close>Fermer</button></div>
+</div></div>
+
+<div class="modal hidden" id="m-result"><div class="box">
+  <div id="resultBody"></div>
+  <div class="actions">
+    <button class="btn" id="btnResQuit">Quitter la table</button>
+    <button class="btn" id="btnHands">Revoir la donne</button>
+    <button class="btn gold" id="btnNext">Donne suivante ▶</button>
+  </div>
+</div></div>
+
+<div class="modal hidden" id="m-deal"><div class="box wide">
+  <button class="close" data-close>×</button>
+  <div id="dealBody"></div>
+</div></div>
+
+<div class="modal hidden" id="m-rules"><div class="box">
+  <button class="close" data-close>×</button>
+  <h2>Règles du jeu</h2>
+  <p>Le <b>whist belge</b>, ou <b>whist à la couleur</b>, se joue à quatre avec 52 cartes, 13 par joueur. Les alliances changent à chaque donne : on joue à deux contre deux ou seul contre trois, selon les annonces. Ordre des couleurs pour les enchères : <b style="color:#ff7b8b">♥ Cœur</b> &gt; <b style="color:#ff7b8b">♦ Carreau</b> &gt; <b>♣ Trèfle</b> &gt; <b>♠ Pique</b>.</p>
+  <h3>Les annonces</h3>
+  <p>Le joueur à gauche du donneur parle en premier, puis on tourne dans le sens des aiguilles d'une montre. Chaque annonce doit être plus forte que la précédente ; à rang égal, la couleur la plus haute l'emporte.</p>
+  <ul>
+    <li><b>Proposer une couleur</b> : vous cherchez un partenaire pour faire <b>8 plis à deux</b> avec cet atout. Tant qu'elle n'est pas emballée, une proposition n'engage personne : si ♥ est proposé puis ♣, ♣ peut très bien être emballé à 8 plis.</li>
+    <li><b>Emballer</b> : vous acceptez la proposition d'un autre joueur (il faut au moins une carte de la couleur). Un joueur emballé ne parle plus ; c'est son partenaire qui peut <b>monter</b> (9, 10… 13 plis) si on surenchérit.</li>
+    <li><b>Attendre</b> (premier joueur seulement) : vous réservez votre parole pour emballer plus tard.</li>
+    <li><b>Seul</b> : si personne ne vous emballe (ou si votre partenaire abandonne), vous pouvez jouer seul 6, 7 ou 8 plis dans la couleur de votre choix, ou passer. Une couleur que vous annonceriez sans que personne ne puisse plus l'emballer (par exemple après un emballage) se joue seul d'emblée.</li>
+    <li><b>Contre une misère</b>, on ne joue plus à deux : pour la battre, il faut un solo (seul 8 plis) ou un contrat supérieur.</li>
+    <li><b>Contrats spéciaux</b> (seul contre trois) : petite misère, piccolo, grande misère, misère sur table, abondance 9/10/11, petit et grand chelem.</li>
+    <li><b>Trou</b> : le joueur qui reçoit exactement 3 as doit l'annoncer (le jeu le fait pour lui ; il confirme avec « Jouer le trou »). Le détenteur du 4<sup>e</sup> as devient son partenaire, choisit l'atout et entame ; ils doivent faire 9 plis.</li>
+  </ul>
+  <h3>Échelle des enchères (de la plus faible à la plus forte)</h3>
+  <p>Emballage 8 · Emballage 9 · Seul 6 · Emballage 10 · Seul 7 · Emballage 11 · Petite misère · Seul 8 · <i>Piccolissimo</i> · Emballage 12 · Piccolo · Emballage 13 · Trou (<i>ou trou royal</i>) · <i>Jeu blanc</i> · Abondance 9 · Grande misère · Abondance 10 · Abondance 11 · Grande misère sur table · Petit chelem · Grand chelem. <small>(En italique : règles optionnelles.)</small></p>
+  <h3>Les contrats spéciaux</h3>
+  <ul>
+    <li><b>Petite misère</b> : chacun écarte une carte face cachée, puis le déclarant ne doit faire aucun pli (12 plis, sans atout).</li>
+    <li><b>Piccolo</b> : faire exactement un pli, sans atout.</li>
+    <li><b>Piccolissimo</b> (option) : faire exactement deux plis, sans atout.</li>
+    <li><b>Grande misère</b> : aucun pli sur 13, sans atout. <b>Sur table</b> : le déclarant étale ses cartes après le premier pli.</li>
+    <li><b>Abondance</b> : 9, 10 ou 11 plis seul, dans l'atout annoncé ; le déclarant entame.</li>
+    <li><b>Petit / grand chelem</b> : 12 / 13 plis seul, à l'atout ou sans atout ; le déclarant entame.</li>
+    <li>Plusieurs joueurs peuvent jouer la même misère en même temps (chacun pour soi).</li>
+  </ul>
+  <h3>Le jeu de la carte</h3>
+  <p>Il faut fournir la couleur demandée. Si vous ne pouvez pas, vous coupez ou vous défaussez librement. Le pli revient à l'atout le plus fort ou, à défaut, à la plus forte carte de la couleur demandée. Le gagnant du pli entame le suivant. Sauf abondance, chelem et trou, c'est le joueur à gauche du donneur qui entame.</p>
+  <h3>Points (barème officiel)</h3>
+  <table class="pts">
+    <tr><th>Contrat</th><th>Réussi (par joueur)</th><th>Perdu : joueur(s)</th><th>Perdu : chaque adversaire</th></tr>
+    <tr><td>Emballage 8</td><td>+7 (+3 par pli en plus, 30 pour 13)</td><td>−10, −13, −16…</td><td>+10, +13, +16…</td></tr>
+    <tr><td>Emballage 9 / 10 / 11 / 12 / 13</td><td>+10 / +13 / +16 / +22 / +30</td><td>−13 / −16 / −19 / −25 / −33…</td><td>idem en positif</td></tr>
+    <tr><td>Seul 6 / 7 / 8</td><td>+12 / +15 / +21 (+3 par pli en plus, max 18)</td><td>−15 / −18 / −24…</td><td>+10 / +12 / +16…</td></tr>
+    <tr><td>Trou · Trou royal</td><td>+15 (+30 pour 13 plis)</td><td>0</td><td>+15</td></tr>
+    <tr><td>Abondance 9 / 10 / 11</td><td>+30 / +45 / +60</td><td>−30 / −45 / −60</td><td>+20 / +30 / +40</td></tr>
+    <tr><td>Petite misère · Piccolissimo · Piccolo</td><td>+18 · +24 · +30</td><td>−18 · −24 · −30</td><td>+12 · +16 · +20 par joueur perdant</td></tr>
+    <tr><td>Grande misère · sur table</td><td>+36 · +72</td><td>−36 · −72</td><td>+24 · +48 par joueur perdant</td></tr>
+    <tr><td>Petit · Grand chelem</td><td>+100 · +150</td><td>−100 · −150</td><td>+66 · +100</td></tr>
+  </table>
+  <p style="opacity:.7;font-size:13px">Les points ne s'équilibrent pas : un contrat réussi rapporte des points sans en retirer aux adversaires. Les points négatifs ne frappent que celui qui perd.</p>
+  <h3>Règles optionnelles</h3>
+  <p>L'hôte les active dans les <b>Options</b> ; elles valent dès la donne suivante.</p>
+  <ul>
+    <li><b>Piccolissimo</b> : faire exactement 2 plis, sans atout (seul contre trois). Il se place juste après le seul 8 dans l'échelle des enchères (avant l'emballage 12). Plusieurs joueurs peuvent le jouer ensemble, chacun pour soi.</li>
+    <li><b>Trou royal</b> : le joueur qui reçoit les 4 as l'annonce d'office. Il est bouché par le roi de cœur (s'il l'a aussi, par le roi de carreau, puis de trèfle, puis de pique), dont le détenteur choisit l'atout et entame ; il faut 10 plis à deux. Points du trou.</li>
+    <li><b>Jeu blanc</b> : un joueur sans aucune figure (Valet, Dame, Roi) et avec au plus un as peut l'annoncer. Seule une abondance ou mieux peut alors être annoncée ; sinon, on joue la friche.</li>
+    <li><b>Friche</b> : quand tout le monde passe, chacun range son jeu, on empile les jeux sans mélanger, on coupe et le même donneur redonne.</li>
+    <li><b>Bili</b> (au lieu de la friche) : jeux empilés sans mélanger et coupés ; le donneur donne 17 cartes à chacun des trois autres et n'en garde qu'une. Chacun lui donne ensuite 4 cartes de son choix, et tout le monde a 13 cartes. À cette donne, le trou et le jeu blanc sont interdits.</li>
+    <li><b>Friche / bili en alternance</b> : la première fois que tout le monde passe, on joue la friche, la fois suivante le bili, et ainsi de suite (le jeu blanc donne toujours une friche et ne compte pas).</li>
+  </ul>
+</div></div>
+
+
+<div class="modal hidden" id="m-apropos"><div class="box narrow">
+  <button class="close" data-close>×</button>
+  <h2>À propos</h2>
+  <p>Whist belge, ou whist à la couleur.<br>Conçu et réalisé par <b>Jean-Marc Charette</b> (<b>LZCreation</b>).<br>© 2026 LZCreation · Jean-Marc Charette</p>
+  <h3>Crédits</h3>
+  <ul>
+    <li><b>Cartes françaises</b> : <a href="https://svg-cards.sourceforge.net/" target="_blank" rel="noopener">SVG-cards 2.0.1</a>, © 2005 David Bellot, licence <a href="assets/cards/LGPL-2.1.txt" target="_blank" rel="noopener">LGPL 2.1 ou ultérieure</a> ; <a href="assets/cards/LICENSE.txt" target="_blank" rel="noopener">modifiées pour ce jeu</a>.</li>
+    <li><b>Cartes anglaises</b> : domaine public (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr" target="_blank" rel="noopener">CC0 1.0</a>).</li>
+    <li><b>Fonds de table</b> : images créées avec ChatGPT et Gemini.</li>
+    <li><b>Sons des cartes</b> : <a href="https://kenney.nl/assets/casino-audio" target="_blank" rel="noopener">Casino Audio</a>, de Kenney, domaine public (CC0 1.0).</li>
+  </ul>
+</div></div>
+
+<div class="modal hidden" id="m-compte"><div class="box narrow">
+  <button class="close" data-close>×</button>
+  <h2>Mon compte</h2>
+  <p class="cpt-intro">Facultatif : un compte garde votre pseudo et vos statistiques d'une partie à l'autre. Pas encore de compte ? Choisissez <b>Inscription</b>.</p>
+  <div class="seg cpt-tabs"><button data-ctab="connexion" class="on">Connexion</button><button data-ctab="inscription">Inscription</button><button data-ctab="oubli">Mot de passe oublié</button></div>
+  <form id="fConnexion" class="cpt-form" data-ctab-panel="connexion" autocomplete="on">
+    <label class="field" for="cPseudo">Pseudo</label><input type="text" id="cPseudo" maxlength="16" autocomplete="username" required>
+    <label class="field" for="cMdp">Mot de passe</label><div class="pw"><input type="password" id="cMdp" autocomplete="current-password" required><button type="button" class="pw-eye" data-eye="cMdp" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <button class="btn primary" type="submit">Se connecter</button>
+  </form>
+  <form id="fInscription" class="cpt-form hidden" data-ctab-panel="inscription" autocomplete="on">
+    <label class="field" for="iPseudo">Pseudo (3 à 16 caractères)</label><input type="text" id="iPseudo" maxlength="16" autocomplete="username" required>
+    <label class="field" for="iMdp">Mot de passe (8 caractères au moins)</label><div class="pw"><input type="password" id="iMdp" autocomplete="new-password" minlength="8" required><button type="button" class="pw-eye" data-eye="iMdp" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <label class="field" for="iMdp2">Confirmez le mot de passe</label><div class="pw"><input type="password" id="iMdp2" autocomplete="new-password" minlength="8" required><button type="button" class="pw-eye" data-eye="iMdp2" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <div class="cpt-email">
+      <label class="field" for="iEmail">E-mail <span class="cpt-badge">facultatif, conseillé</span></label><input type="email" id="iEmail" autocomplete="email" placeholder="vous@exemple.be">
+      <div class="cpt-deux">
+        <div><b>Avec un e-mail</b> : vous recevez un lien pour confirmer l'adresse ; ensuite, si vous oubliez votre mot de passe, un lien pour en choisir un nouveau. Il ne sert à rien d'autre.</div>
+        <div><b>Sans e-mail</b> : rien de personnel n'est enregistré, mais un mot de passe oublié ne peut pas être récupéré.</div>
+      </div>
+    </div>
+    <button class="btn primary" type="submit">Créer mon compte</button>
+  </form>
+  <form id="fOubli" class="cpt-form hidden" data-ctab-panel="oubli">
+    <p class="cpt-intro">Si vous avez donné et confirmé un e-mail, vous recevrez un lien (valable une heure) pour choisir un nouveau mot de passe. Sans e-mail confirmé, le compte ne peut pas être récupéré.</p>
+    <label class="field" for="oQui">Pseudo ou e-mail</label><input type="text" id="oQui" maxlength="120" required>
+    <button class="btn primary" type="submit">Envoyer le lien</button>
+  </form>
+  <div class="cpt-msg" id="cptMsg"></div>
+</div></div>
+
+<div class="modal hidden" id="m-profil"><div class="box narrow">
+  <button class="close" data-close>×</button>
+  <h2>Profil de <span id="pPseudo"></span></h2>
+  <form id="fProfil" class="cpt-form">
+    <label class="field" for="pEmail">E-mail <span class="cpt-badge">facultatif</span></label><input type="email" id="pEmail" autocomplete="email" placeholder="vous@exemple.be">
+    <div class="cpt-etat" id="pEtat"></div>
+    <div class="cpt-note">Sert uniquement à recevoir un lien si vous oubliez votre mot de passe, une fois l'adresse confirmée. Laissez vide pour la retirer.</div>
+    <label class="cpt-check"><input type="checkbox" id="pClassement"> Figurer dans le classement public</label>
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
+  <form id="fMdp" class="cpt-form">
+    <h3>Changer de mot de passe</h3>
+    <label class="field" for="pActuel">Mot de passe actuel</label><div class="pw"><input type="password" id="pActuel" autocomplete="current-password" required><button type="button" class="pw-eye" data-eye="pActuel" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <label class="field" for="pNouveau">Nouveau mot de passe (8 caractères au moins)</label><div class="pw"><input type="password" id="pNouveau" autocomplete="new-password" minlength="8" required><button type="button" class="pw-eye" data-eye="pNouveau" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <label class="field" for="pNouveau2">Confirmez le nouveau mot de passe</label><div class="pw"><input type="password" id="pNouveau2" autocomplete="new-password" minlength="8" required><button type="button" class="pw-eye" data-eye="pNouveau2" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <button class="btn" type="submit">Changer</button>
+  </form>
+  <form id="fSupprimer" class="cpt-form">
+    <h3>Supprimer mon compte</h3>
+    <p class="cpt-intro">Définitif : votre compte et vos statistiques sont effacés.</p>
+    <label class="field" for="sMdp">Mot de passe</label><div class="pw"><input type="password" id="sMdp" autocomplete="current-password" required><button type="button" class="pw-eye" data-eye="sMdp" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <button class="btn danger" type="submit">Supprimer définitivement</button>
+  </form>
+  <div class="cpt-msg" id="profilMsg"></div>
+</div></div>
+
+<div class="modal hidden" id="m-stats"><div class="box wide">
+  <button class="close" data-close>×</button>
+  <h2>Statistiques</h2>
+  <div class="seg cpt-tabs"><button data-stab="bilan" class="on">Bilan</button><button data-stab="contrats">Par contrat</button><button data-stab="historique">Historique</button><button data-stab="classement">Classement</button></div>
+  <div id="statsBody"></div>
+</div></div>
+
+<div class="modal hidden" id="m-admin"><div class="box wide">
+  <button class="close" data-close>×</button>
+  <h2>Administration</h2>
+  <div class="seg cpt-tabs"><button data-atab="stats" class="on">Statistiques de jeu</button><button data-atab="inscrits">Inscrits</button><button data-atab="parties">Parties</button></div>
+  <div id="adminBody"></div>
+</div></div>
+
+<div class="modal hidden" id="m-reinit"><div class="box narrow">
+  <button class="close" data-close>×</button>
+  <h2>Nouveau mot de passe</h2>
+  <form id="fReinit" class="cpt-form">
+    <label class="field" for="rMdp">Nouveau mot de passe (8 caractères au moins)</label><div class="pw"><input type="password" id="rMdp" autocomplete="new-password" minlength="8" required><button type="button" class="pw-eye" data-eye="rMdp" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <label class="field" for="rMdp2">Confirmez le mot de passe</label><div class="pw"><input type="password" id="rMdp2" autocomplete="new-password" minlength="8" required><button type="button" class="pw-eye" data-eye="rMdp2" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">👁</button></div>
+    <button class="btn primary" type="submit">Enregistrer et me connecter</button>
+  </form>
+  <div class="cpt-msg" id="reinitMsg"></div>
+</div></div>
+
+<script src="assets/js/app.js?v=86"></script>
+</body>
+</html>
