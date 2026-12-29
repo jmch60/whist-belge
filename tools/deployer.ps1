@@ -107,13 +107,19 @@ foreach ($f in $fichiers) {
     if (-not $Simulation) { Envoyer $f.Local "$distant/$($f.Rel)" }
     $envoyes++
 }
-# configuration SMTP (identifiants de la boîte d'envoi) : fichier local non versionné, envoyé dans le dossier protégé
+# adresse publique du jeu, pour les liens des e-mails : fichier local non versionné, envoyé dans le dossier protégé
+$site = Join-Path $racine 'site.local.php'
+if (Test-Path $site) {
+    Write-Host '  data/comptes/site.php (adresse du site pour les liens des e-mails)'
+    if (-not $Simulation) { Dossier "$distant/data"; Dossier "$distant/data/comptes"; Envoyer $site "$distant/data/comptes/site.php" }
+} else { Write-Host '  site.local.php absent : sans data/comptes/site.php sur le serveur, aucun e-mail ne sera envoyé (voir docs/INSTALLATION.md)' -ForegroundColor Yellow }
 # administrateurs du site : fichier local non versionné, envoyé dans le dossier protégé
 $adm = Join-Path $racine 'admin.local.php'
 if (Test-Path $adm) {
     Write-Host '  data/comptes/admin.php (administrateurs du site)'
     if (-not $Simulation) { Dossier "$distant/data"; Dossier "$distant/data/comptes"; Envoyer $adm "$distant/data/comptes/admin.php" }
 }
+# configuration SMTP (identifiants de la boîte d'envoi) : fichier local non versionné, envoyé dans le dossier protégé
 $smtp = Join-Path $racine 'smtp.local.php'
 if (Test-Path $smtp) {
     if ((Get-Content $smtp -Raw) -match "'motdepasse'\s*=>\s*'(METTEZ[^']*)?'") { Write-Host '  smtp.local.php : mot de passe pas encore renseigné, fichier non envoyé' -ForegroundColor Yellow }

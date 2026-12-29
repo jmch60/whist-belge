@@ -35,11 +35,11 @@ Puis ouvrez <http://localhost:8765>.
 
 ## Comptes et statistiques
 
-L'inscription est facultative. Un joueur inscrit joue sous son pseudo (marqué ✓ à table) et retrouve ses statistiques : bilan, résultats par contrat, historique des parties avec revue des donnes, et classement public (joueurs ayant joué au moins 20 donnes, chacun peut s'en retirer). Un e-mail facultatif permet de recevoir un lien de réinitialisation du mot de passe (fonction `mail()` de PHP). Un joueur peut supprimer son compte à tout moment.
+L'inscription est facultative. Un joueur inscrit joue sous son pseudo (marqué ✓ à table) et retrouve ses statistiques : bilan, résultats par contrat, historique des parties avec revue des donnes, et classement public (joueurs ayant joué au moins 20 donnes, chacun peut s'en retirer). Un e-mail facultatif permet de recevoir un lien de réinitialisation du mot de passe (l'[adresse du site doit être réglée](docs/INSTALLATION.md#envoi-des-e-mails)). Un joueur peut supprimer son compte à tout moment.
 
 ## Mise en ligne automatisée
 
-`pwsh tools/deployer.ps1 -Simulation` affiche ce qui serait envoyé, `pwsh tools/deployer.ps1` envoie le contenu de `public/` par FTP. Les données des joueurs (tables, archive des parties, base des comptes) ne sont jamais envoyées, et rien n'est supprimé sur le serveur. Le dossier distant et l'emplacement des identifiants se règlent dans un fichier local `deploy.local.json`, non versionné (voir l'aide en tête du script).
+`pwsh tools/deployer.ps1 -Simulation` affiche ce qui serait envoyé, `pwsh tools/deployer.ps1` envoie le contenu de `public/` par FTP. Les données des joueurs (tables, archive des parties, base des comptes) ne sont jamais envoyées, et rien n'est supprimé sur le serveur. Le dossier distant et l'emplacement des identifiants se règlent dans un fichier local `deploy.local.json`, non versionné (voir l'aide en tête du script). S'ils existent à la racine du projet, `site.local.php`, `smtp.local.php` et `admin.local.php` sont envoyés dans `data/comptes/` sous les noms `site.php`, `smtp.php` et `admin.php`.
 
 ## Fonctionnement technique
 

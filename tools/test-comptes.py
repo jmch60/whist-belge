@@ -1,5 +1,5 @@
 # Test du serveur de comptes en local (localhost uniquement), avec un compte de test généré au hasard.
-# Usage : lancer le serveur local (php -d extension=pdo_sqlite -S localhost:8765 -t public), puis :
+# Usage : lancer le serveur local (voir docs/INSTALLATION.md), puis :
 #   python tools/test-comptes.py [fichier où noter les comptes de test]
 # Le fichier par défaut, .claude/comptes-test.txt, n'est pas versionné. Si le jeu est servi à une autre adresse locale,
 # l'indiquer dans la variable d'environnement WHIST_API (par exemple http://localhost:8765/public/api.php).
@@ -91,7 +91,7 @@ pseudo2 = 'Conf' + secrets.token_hex(3); mdp2 = secrets.token_urlsafe(12)
 open(notes, 'a', encoding='utf-8').write(f'{pseudo2} {mdp2}\n')
 c, r = api('compte_inscription', pseudo=pseudo2, motdepasse=mdp2, email=f'{pseudo2.lower()}@example.invalid')
 ok(c == 200 and r['moi']['email_ok'] == 0, f'inscription avec e-mail : adresse non confirmée ({c})')
-c, r = api('compte_renvoyer'); ok(c == 200, f'renvoi du lien ({c})')
+c, r = api('compte_renvoyer'); ok(c in (200, 503), f'renvoi du lien, ou échec signalé faute de serveur d\'e-mails en local ({c})')
 tok = secrets.token_hex(32)
 php = ("define('WHIST',1); require 'public/lib/Comptes.php'; $db=Comptes::db(); $j=$db->query(\"SELECT id,email FROM joueurs WHERE pseudo='" + pseudo2 + "'\")->fetch();"
        "$db->prepare('INSERT INTO confirmations (jeton, joueur, email, expire) VALUES (?,?,?,?)')->execute([hash('sha256','" + tok + "'),$j['id'],$j['email'],time()+3600]);")

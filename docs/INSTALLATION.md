@@ -66,7 +66,19 @@ Rien à faire : si l'extension `pdo_sqlite` est présente, la base est créée t
 
 ### Envoi des e-mails
 
-Un joueur peut indiquer son adresse pour réinitialiser un mot de passe oublié. Par défaut, le jeu utilise la fonction `mail()` de l'hébergement. Pour passer par votre propre boîte d'envoi, créez le fichier `data/comptes/smtp.php` :
+Un joueur peut indiquer son adresse pour réinitialiser un mot de passe oublié. Le jeu lui envoie alors un lien.
+
+**1. Indiquez l'adresse de votre site (obligatoire).** Créez le fichier `data/comptes/site.php` avec l'adresse complète du jeu :
+
+```php
+<?php
+if (!defined('WHIST')) { http_response_code(404); exit; }
+return ['adresse' => 'https://www.exemple.fr/whist/'];
+```
+
+Sans ce fichier, aucun e-mail n'est envoyé. Le jeu ne devine pas son adresse, car celle qu'annonce une requête peut être falsifiée pour envoyer un joueur vers un faux site. Seule exception : un essai sur votre ordinateur, à l'adresse `localhost`.
+
+**2. Choisissez la boîte d'envoi (facultatif).** Par défaut, le jeu utilise la fonction `mail()` de l'hébergement. Pour passer par votre propre boîte, créez le fichier `data/comptes/smtp.php` :
 
 ```php
 <?php
@@ -106,5 +118,6 @@ return ['VotrePseudo'];
 | « Les comptes ne sont pas disponibles sur ce serveur » | L'extension `pdo_sqlite` n'est pas active. Le jeu fonctionne sans comptes. |
 | Erreur 500 dès l'ouverture de la page | L'hébergeur refuse peut-être une ligne du fichier `.htaccess`, par exemple `Options -Indexes`. |
 | « Micro refusé ou indisponible » | Le site est-il en `https` ? Le navigateur a-t-il l'autorisation d'utiliser le micro ? |
+| « L'envoi d'e-mails n'est pas encore réglé sur ce site » | Créez le fichier `data/comptes/site.php` ([explications](#envoi-des-e-mails)). |
 | Les e-mails n'arrivent pas | Regardez les indésirables, puis le journal `data/comptes/envois.log`. |
 | Pas de son | Vérifiez le bouton du son en haut de l'écran, puis touchez la table : les navigateurs attendent un premier geste. |

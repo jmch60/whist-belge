@@ -593,7 +593,7 @@ if (strpos($action, 'compte_') === 0 || strpos($action, 'admin_') === 0) {
             case 'compte_deconnexion': Comptes::deconnecter(); out(['ok' => true]);
             case 'compte_profil': out(['moi' => Comptes::modifierProfil($in)]);
             case 'compte_supprimer': Comptes::supprimer((string)($in['motdepasse'] ?? '')); out(['ok' => true]);
-            case 'compte_reinit_demande': Comptes::demanderReinit((string)($in['qui'] ?? ''), Comptes::lienJeu()); out(['ok' => true]);
+            case 'compte_reinit_demande': Comptes::demanderReinit((string)($in['qui'] ?? '')); out(['ok' => true]);
             case 'compte_reinit': out(['moi' => Comptes::reinitialiser((string)($in['jeton'] ?? ''), (string)($in['motdepasse'] ?? ''))]);
             case 'compte_classement': out(['classement' => Comptes::classement()]);
             case 'compte_confirmer': out(['pseudo' => Comptes::confirmer((string)($in['jeton'] ?? '')), 'moi' => Comptes::moi()]);

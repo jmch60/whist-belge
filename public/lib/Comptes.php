@@ -69,11 +69,31 @@ final class Comptes
         return rtrim($p, '/') . '/';
     }
 
-    /** Adresse de la page du jeu, construite côté serveur (jamais à partir d'une donnée envoyée par le navigateur). */
-    static function lienJeu(): string
+    /**
+     * Adresse de la page du jeu, pour les liens envoyés par e-mail. Elle est lue dans data/comptes/site.php
+     * (jamais versionné), qui renvoie ['adresse' => 'https://www.exemple.fr/whist/'].
+     * L'adresse annoncée par la requête (en-tête Host) peut être falsifiée : elle n'est acceptée que sur un ordinateur local.
+     * Renvoie null si l'adresse n'est pas réglée : aucun lien n'est alors envoyé.
+     */
+    private static function lienJeu(): ?string
     {
-        $hote = preg_replace('/[^a-z0-9.\-:]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
-        return (self::https() ? 'https' : 'http') . '://' . $hote . self::chemin() . 'index.html';
+        $f = self::dossier() . '/site.php';
+        if (is_file($f)) {
+            if (!defined('WHIST')) define('WHIST', 1);
+            $c = require $f;
+            $a = is_array($c) ? trim((string)($c['adresse'] ?? '')) : '';
+            if (!preg_match('~^https?://[a-z0-9.\-]+(:\d+)?(/[^\s?#]*)?$~i', $a)) return null;
+            return preg_match('~/[^/]+\.(html?|php)$~i', $a) ? $a : rtrim($a, '/') . '/index.html';
+        }
+        $hote = $_SERVER['HTTP_HOST'] ?? '';
+        $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+        return $local && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/iD', $hote) ? "http://$hote" . self::chemin() . 'index.html' : null;
+    }
+
+    /** Note dans le journal d'envoi qu'un e-mail n'est pas parti, faute d'adresse du site. */
+    private static function adresseManquante(string $sujet): void
+    {
+        @file_put_contents(self::dossier() . '/envois.log', date('c') . " | $sujet | NON ENVOYÉ : adresse du site absente ou invalide (à régler dans data/comptes/site.php)\n", FILE_APPEND | LOCK_EX);
     }
     private static function https(): bool { return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'); }
 
@@ -178,8 +198,8 @@ final class Comptes
         $db->prepare('INSERT INTO joueurs (pseudo, hash, email, cree) VALUES (?, ?, ?, ?)')->execute([$pseudo, password_hash($mdp, PASSWORD_DEFAULT), $email, time()]);
         $id = (int)$db->lastInsertId();
         self::ouvrirSession($id);
-        if ($email) self::envoyerConfirmation($id, $pseudo, $email);
-        return self::moi();
+        $envoye = $email ? self::envoyerConfirmation($id, $pseudo, $email) : null;
+        return self::moi() + ['lien_envoye' => $envoye];
     }
 
     static function connecter(string $pseudo, string $mdp): array
@@ -205,12 +225,13 @@ final class Comptes
         $moi = self::moi();
         if (!$moi) throw new RuntimeException('Connectez-vous d\'abord.', 401);
         $db = self::db();
+        $envoye = null;
         if (array_key_exists('email', $in)) {
             $email = self::verifierEmail((string)$in['email']);
             if ($email !== $moi['email']) {
                 $db->prepare('UPDATE joueurs SET email = ?, email_ok = 0 WHERE id = ?')->execute([$email, $moi['id']]);
                 $db->prepare('DELETE FROM confirmations WHERE joueur = ?')->execute([$moi['id']]);
-                if ($email) self::envoyerConfirmation($moi['id'], $moi['pseudo'], $email);
+                if ($email) $envoye = self::envoyerConfirmation($moi['id'], $moi['pseudo'], $email);
             }
         }
         if (array_key_exists('classement', $in)) $db->prepare('UPDATE joueurs SET classement = ? WHERE id = ?')->execute([$in['classement'] ? 1 : 0, $moi['id']]);
@@ -223,7 +244,7 @@ final class Comptes
             $db->prepare('DELETE FROM sessions WHERE joueur = ?')->execute([$moi['id']]);
             self::ouvrirSession($moi['id']);
         }
-        return self::charger($moi['id']);
+        return self::charger($moi['id']) + ['lien_envoye' => $envoye];
     }
 
     /** Suppression définitive du compte et de ses statistiques (les donnes restent, sans lien avec lui). */
@@ -242,9 +263,15 @@ final class Comptes
     // ------------------------------------------------- mot de passe oublié
 
     /** Envoie un lien de réinitialisation si un compte avec e-mail correspond (réponse identique sinon). */
-    static function demanderReinit(string $qui, string $lienBase): void
+    static function demanderReinit(string $qui): void
     {
         self::limiter([self::cleTentative('reinit')], 5, 3600);
+        // vérifié avant de chercher le compte : la réponse ne dit rien sur les pseudos inscrits
+        $page = self::lienJeu();
+        if (!$page) {
+            self::adresseManquante('Whist : nouveau mot de passe');
+            throw new RuntimeException('L\'envoi d\'e-mails n\'est pas encore réglé sur ce site. Contactez son administrateur.', 503);
+        }
         $qui = trim($qui);
         $q = self::db()->prepare('SELECT id, pseudo, email FROM joueurs WHERE (pseudo = ? OR email = ? COLLATE NOCASE) AND email IS NOT NULL AND email_ok = 1');
         $q->execute([$qui, $qui]);
@@ -253,7 +280,7 @@ final class Comptes
         $tok = bin2hex(random_bytes(32));
         self::db()->prepare('DELETE FROM reinit WHERE joueur = ? OR expire < ?')->execute([$j['id'], time()]);
         self::db()->prepare('INSERT INTO reinit (jeton, joueur, expire) VALUES (?, ?, ?)')->execute([hash('sha256', $tok), $j['id'], time() + 3600]);
-        $lien = $lienBase . '?reinit=' . $tok;
+        $lien = $page . '?reinit=' . $tok;
         self::envoyer($j['email'], 'Whist : nouveau mot de passe', "Bonjour {$j['pseudo']},\n\nPour choisir un nouveau mot de passe pour le jeu de whist, ouvrez ce lien (valable une heure) :\n$lien\n\n"
             . "Si vous n'avez rien demandé, ignorez simplement ce message : votre mot de passe actuel reste valable.\n");
     }
@@ -344,7 +371,7 @@ final class Comptes
                 return false;
             }
         }
-        $hote = preg_replace('/^www\./', '', preg_replace('/[^a-z0-9.\-]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost'));
+        $hote = preg_replace('/^www\./i', '', (string)parse_url((string)self::lienJeu(), PHP_URL_HOST)) ?: 'localhost';
         $de = $c['de'] ?? "noreply@$hote";
         $entetes = "From: Whist <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
         $err = '';
@@ -358,15 +385,17 @@ final class Comptes
         return $ok;
     }
 
-    /** Lien de confirmation de l'adresse e-mail (valable 3 jours). */
-    private static function envoyerConfirmation(int $id, string $pseudo, string $email): void
+    /** Lien de confirmation de l'adresse e-mail (valable 3 jours). Renvoie false si l'e-mail n'a pas pu partir. */
+    private static function envoyerConfirmation(int $id, string $pseudo, string $email): bool
     {
+        $page = self::lienJeu();
+        if (!$page) { self::adresseManquante('Whist : confirmez votre adresse'); return false; }
         $tok = bin2hex(random_bytes(32));
         $db = self::db();
         $db->prepare('DELETE FROM confirmations WHERE joueur = ? OR expire < ?')->execute([$id, time()]);
         $db->prepare('INSERT INTO confirmations (jeton, joueur, email, expire) VALUES (?, ?, ?, ?)')->execute([hash('sha256', $tok), $id, $email, time() + 3 * 86400]);
-        $lien = self::lienJeu() . '?confirmer=' . $tok;
-        self::envoyer($email, 'Whist : confirmez votre adresse', "Bonjour $pseudo,\n\nPour confirmer votre adresse e-mail sur le jeu de whist, ouvrez ce lien (valable trois jours) :\n$lien\n\n"
+        $lien = $page . '?confirmer=' . $tok;
+        return self::envoyer($email, 'Whist : confirmez votre adresse', "Bonjour $pseudo,\n\nPour confirmer votre adresse e-mail sur le jeu de whist, ouvrez ce lien (valable trois jours) :\n$lien\n\n"
             . "Elle servira uniquement à vous envoyer un lien si vous oubliez votre mot de passe.\n"
             . "Si vous n'avez pas créé de compte, ignorez ce message : l'adresse ne sera pas utilisée.\n");
     }
@@ -378,7 +407,8 @@ final class Comptes
         if (!$moi['email']) throw new RuntimeException('Aucune adresse e-mail à confirmer.', 400);
         if ($moi['email_ok']) throw new RuntimeException('Votre adresse est déjà confirmée.', 400);
         self::limiter([self::cleTentative('confirmation')], 5, 3600);
-        self::envoyerConfirmation($moi['id'], $moi['pseudo'], $moi['email']);
+        if (!self::envoyerConfirmation($moi['id'], $moi['pseudo'], $moi['email']))
+            throw new RuntimeException('Le lien n\'a pas pu être envoyé. Contactez l\'administrateur du site.', 503);
     }
 
     /** Confirme l'adresse si le lien est valable et que l'adresse n'a pas changé depuis. */
